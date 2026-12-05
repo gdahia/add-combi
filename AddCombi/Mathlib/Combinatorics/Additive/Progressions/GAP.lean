@@ -17,7 +17,7 @@ steps `step : Fin dim → G` and bounds `bound : Fin dim → ℕ`, and its point
 of the convex progression with homomorphism `GAP.stepsHom step` and body `ConvexBody.box bound`,
 so `GAP G` extends `ConvexProgression G` with the steps and the bounds, and the fields `hom_eq` and
 `body_eq` tie them to the homomorphism and the body. The points, the finset `P.toFinset` and the
-`t`-properness `P.Proper t` of a GAP are then those of its convex progression.
+`t`-properness `P.IsProper t` of a GAP are then those of its convex progression.
 
 ## Main definitions
 
@@ -34,9 +34,9 @@ so `GAP G` extends `ConvexProgression G` with the steps and the bounds, and the 
 ## Main statements
 
 * `GAP.mem_iff_exists_eval`: the points of `P` are the `P.eval w` with `w ≤ P.bound`.
-* `GAP.proper_natCast_iff_card_eq_size`: for a natural number `t`, a GAP `P` is `t`-proper if and
+* `GAP.isProper_natCast_iff_card_eq_size`: for a natural number `t`, a GAP `P` is `t`-proper if and
   only if `t • P` has `(t • P).size` elements.
-* `GAP.proper_nsmul_iff`: the multiple `s • P` is `t`-proper if and only if `P` is `s * t`-proper.
+* `GAP.isProper_nsmul_iff`: the multiple `s • P` is `t`-proper if and only if `P` is `s * t`-proper.
 * `GAP.mem_append` and `GAP.toFinset_append`: the points of `GAP.append P Q` are the sums of a
   point of `P` and a point of `Q`.
 * `GAP.mem_succ_nsmul` and `GAP.toFinset_nsmul`: the points of `t • P` are the sums of `t` points
@@ -45,7 +45,7 @@ so `GAP G` extends `ConvexProgression G` with the steps and the bounds, and the 
   points of `P`.
 * `GAP.mem_cons` and `GAP.toFinset_cons`: the points of `GAP.cons a P` are `{0, a} + P`.
 * `GAP.mem_difference` and `GAP.toFinset_difference`: the points of `P.difference` are `P - P`.
-* `GAP.proper_natCast_iff_relations`: for a natural number `t`, a progression is `t`-proper if and
+* `GAP.isProper_natCast_iff_relations`: for a natural number `t`, a progression is `t`-proper if and
   only if no nonzero relation `v` has `|v i| ≤ t * P.bound i` for all `i`.
 
 ## References
@@ -353,17 +353,17 @@ lemma size_difference_le (P : GAP G) : P.difference.size ≤ 2 ^ P.dim * P.size 
 
 /-- The multiple `s • P` is `t`-proper if and only if `P` is `s * t`-proper. For `s = 2` and
 `t = 1` this says that `2 • P` is `1`-proper, as in the condition `F₂` of Bilu and in Tao and Vu. -/
-lemma proper_nsmul_iff (s : ℕ) (t : ℝ) (P : GAP G) : (s • P).Proper t ↔ P.Proper (s * t) := by
-  rw [ConvexProgression.Proper, ConvexProgression.Proper, P.body_eq, mul_comm, mul_smul,
+lemma isProper_nsmul_iff (s : ℕ) (t : ℝ) (P : GAP G) : (s • P).IsProper t ↔ P.IsProper (s * t) := by
+  rw [ConvexProgression.IsProper, ConvexProgression.IsProper, P.body_eq, mul_comm, mul_smul,
     ConvexBody.natCast_smul_box]
   rfl
 
 /-- For a natural number `t`, a GAP `P` is `t`-proper if and only if `t • P` has `(t • P).size`
 elements. -/
-lemma proper_natCast_iff_card_eq_size [DecidableEq G] (t : ℕ) (P : GAP G) :
-    P.Proper t ↔ #(t • P).toFinset = (t • P).size := by
-  rw [← card_latticePoints_body, ← ConvexProgression.proper_one_iff_card_toFinset, proper_nsmul_iff,
-    mul_one]
+lemma isProper_natCast_iff_card_eq_size [DecidableEq G] (t : ℕ) (P : GAP G) :
+    P.IsProper t ↔ #(t • P).toFinset = (t • P).size := by
+  rw [← card_latticePoints_body, ← ConvexProgression.isProper_one_iff_card_toFinset,
+    isProper_nsmul_iff, mul_one]
 
 /-- The lattice of relations among the steps of a GAP: the kernel of its homomorphism, that is, the
 integer vectors `v` with `∑ i, v i • P.step i = 0`. -/
@@ -395,14 +395,14 @@ private lemma _root_.AddMonoidHom.injOn_Icc_iff {d : ℕ} (f : (Fin d → ℤ) �
 
 /-- For a natural number `t`, a progression is `t`-proper if and only if its steps admit no nonzero
 relation `v` with `|v i| ≤ t * P.bound i` for all `i`. -/
-lemma proper_natCast_iff_relations (t : ℕ) (P : GAP G) :
-    P.Proper t ↔ ∀ v ∈ P.relations, (∀ i, |v i| ≤ t * P.bound i) → v = 0 := by
-  rw [ConvexProgression.Proper, P.body_eq, ConvexBody.natCast_smul_box,
+lemma isProper_natCast_iff_relations (t : ℕ) (P : GAP G) :
+    P.IsProper t ↔ ∀ v ∈ P.relations, (∀ i, |v i| ≤ t * P.bound i) → v = 0 := by
+  rw [ConvexProgression.IsProper, P.body_eq, ConvexBody.natCast_smul_box,
     ConvexBody.latticePoints_box, coe_Icc, AddMonoidHom.injOn_Icc_iff]
   rfl
 
 /-- A translate of a progression is `t`-proper if and only if the progression is. -/
-lemma proper_vadd_iff (t : ℝ) (c : G) (P : GAP G) : (c +ᵥ P).Proper t ↔ P.Proper t :=
+lemma isProper_vadd_iff (t : ℝ) (c : G) (P : GAP G) : (c +ᵥ P).IsProper t ↔ P.IsProper t :=
   .rfl
 
 end GAP

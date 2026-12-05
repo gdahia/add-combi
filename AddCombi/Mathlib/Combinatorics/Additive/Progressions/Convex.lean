@@ -14,19 +14,19 @@ A convex progression in an abelian group `G` is given by a dimension `dim`, an `
 homomorphism `hom : (Fin dim → ℤ) →+ G` and a convex body `body` in `Fin dim → ℝ`. Its points are
 the elements `origin + hom v`, where `v` is a lattice point of `body`. We write `x ∈ P` when `x` is
 a point of `P`, and `P.toFinset` is the finset of its points when `G` has decidable equality. It is
-`t`-proper, written `P.Proper t`, when `hom` is injective on the lattice points of `t • body`.
+`t`-proper, written `P.IsProper t`, when `hom` is injective on the lattice points of `t • body`.
 
 ## Main definitions
 
 * `ConvexProgression G`: a convex progression in `G`.
 * `ConvexProgression.toFinset`: the finset of points.
-* `ConvexProgression.Proper t`: `hom` is injective on the lattice points of `t • body`.
+* `ConvexProgression.IsProper t`: `hom` is injective on the lattice points of `t • body`.
 
 ## Main statements
 
-* `ConvexProgression.proper_one_iff_card_toFinset`: a convex progression is `1`-proper if and only
+* `ConvexProgression.isProper_one_iff_card_toFinset`: a convex progression is `1`-proper if and only
   if it has as many points as its body has lattice points.
-* `ConvexProgression.Proper.mono`: if the body contains `0`, then being `b`-proper implies being
+* `ConvexProgression.IsProper.mono`: if the body contains `0`, then being `b`-proper implies being
   `a`-proper for all `0 ≤ a ≤ b`.
 
 ## Tags
@@ -88,25 +88,25 @@ end Finset
 /-- A convex progression is `t`-proper if `hom` is injective on the lattice points of
 `t • body`. -/
 @[expose]
-def Proper (t : ℝ) (P : ConvexProgression G) : Prop := Set.InjOn P.hom (t • P.body).latticePoints
+def IsProper (t : ℝ) (P : ConvexProgression G) : Prop := Set.InjOn P.hom (t • P.body).latticePoints
 
 /-- A convex progression is `1`-proper if and only if it has as many points as its body has lattice
 points. -/
-lemma proper_one_iff_card_toFinset [DecidableEq G] :
-    P.Proper 1 ↔ #P.toFinset = #P.body.latticePoints := by
-  rw [Proper, one_smul, toFinset, card_image_iff]
+lemma isProper_one_iff_card_toFinset [DecidableEq G] :
+    P.IsProper 1 ↔ #P.toFinset = #P.body.latticePoints := by
+  rw [IsProper, one_smul, toFinset, card_image_iff]
   simp [Set.InjOn]
 
 /-- Every convex progression is `0`-proper, because `0` is the only lattice point of
 `0 • body`. -/
 @[simp]
-lemma proper_zero (P : ConvexProgression G) : P.Proper 0 := by
-  simp [Proper]
+lemma isProper_zero (P : ConvexProgression G) : P.IsProper 0 := by
+  simp [IsProper]
 
 /-- If the body contains `0`, then being `b`-proper implies being `a`-proper for all
 `0 ≤ a ≤ b`. -/
-lemma Proper.mono (h₀ : 0 ∈ P.body) {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (h : P.Proper b) :
-    P.Proper a := by
+lemma IsProper.mono (h₀ : 0 ∈ P.body) {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (h : P.IsProper b) :
+    P.IsProper a := by
   refine Set.InjOn.mono ?_ h
   lift b to NNReal using ha.trans hab
   lift a to NNReal using ha
