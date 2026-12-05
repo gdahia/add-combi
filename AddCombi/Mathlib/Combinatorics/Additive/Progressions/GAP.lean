@@ -12,24 +12,28 @@ public import Mathlib.Algebra.Group.Pointwise.Finset.Scalar
 # Generalized arithmetic progressions
 
 A generalized arithmetic progression (GAP) in an abelian group `G` is given by an `origin : G`,
-steps `step : Fin dim → G` and bounds `bound : Fin dim → ℕ`, and its points are the
+steps `step : ι → G` and bounds `bound : ι → ℕ` for a finite type `ι`, and its points are the
 `origin + ∑ i, w i • step i` with `w ≤ bound` (Definition 0.2 of Tao and Vu). These are the points
-of the convex progression with homomorphism `GAP.stepsHom step` and body `ConvexBody.box bound`,
-so `GAP G` extends `ConvexProgression G` with the steps and the bounds, and the fields `hom_eq` and
-`body_eq` tie them to the homomorphism and the body. The points, the finset `P.toFinset` and the
-`t`-properness `P.IsProper t` of a GAP are then those of its convex progression.
+of the convex progression with lattice `span ℤ (Set.range (Pi.basisFun ℝ ι))`, whose homomorphism
+is `GAP.stepsHom step` read in the integer coordinates of the lattice, and whose body is
+`ConvexBody.box bound`. So `GAP ι G` extends `ConvexProgression` with the steps and the bounds, and
+the fields `hom_eq` and `body_eq` tie them to the homomorphism and the body. The points, the finset
+`P.toFinset` and the `t`-properness `P.IsProper t` of a GAP are then those of its convex
+progression.
 
 ## Main definitions
 
-* `GAP.stepsHom`: the homomorphism from `Fin d → ℤ` to `G` given by a family of steps.
-* `GAP G`: a generalized arithmetic progression in `G`, not necessarily proper.
+* `GAP.stepsHom`: the homomorphism from `ι → ℤ` to `G` given by a family of steps.
+* `GAP ι G`: a generalized arithmetic progression in `G` with steps indexed by `ι`, not necessarily
+  proper.
 * `GAP.eval`: the point with given coefficients.
 * `GAP.size`: the number `∏ i, (P.bound i + 1)` of coefficient vectors.
-* `GAP.append`: the concatenation of two progressions.
-* `GAP.cons a P`: the progression `P` with the step `a` of length `2` added in front.
+* `GAP.append`: the concatenation of two progressions, with steps indexed by `ι ⊕ κ`.
+* `GAP.cons a P`: the progression `P` with the step `a` of length `2` added, with steps indexed by
+  `Option ι`.
 * `GAP.difference P`: the progression with the steps of `P`, the bound `2 • P.bound` and the origin
   `-∑ i, P.bound i • P.step i`.
-* `GAP.relations`: the kernel of the homomorphism of a progression.
+* `GAP.relations`: the kernel of `GAP.stepsHom P.step`.
 
 ## Main statements
 
@@ -61,36 +65,38 @@ generalized arithmetic progression, proper progression, additive combinatorics
 
 public section
 
-open Finset
+open Finset Module Submodule
 open scoped Pointwise
 
 namespace GAP
 
-variable {G : Type*} [AddCommGroup G]
+variable {ι G : Type*} [Fintype ι] [AddCommGroup G]
 
-/-- The homomorphism `(Fin d → ℤ) →+ G` given by steps `step : Fin d → G`: the integer linear
-combination `Fintype.linearCombination ℤ step`. -/
-def stepsHom {d : ℕ} (step : Fin d → G) : (Fin d → ℤ) →+ G :=
+/-- The homomorphism `(ι → ℤ) →+ G` given by steps `step : ι → G`: the integer linear combination
+`Fintype.linearCombination ℤ step`. -/
+def stepsHom (step : ι → G) : (ι → ℤ) →+ G :=
   (Fintype.linearCombination ℤ step).toAddMonoidHom
 
-lemma stepsHom_apply {d : ℕ} (step : Fin d → G) (v : Fin d → ℤ) :
-    stepsHom step v = ∑ i, v i • step i :=
+lemma stepsHom_apply (step : ι → G) (v : ι → ℤ) : stepsHom step v = ∑ i, v i • step i :=
   Fintype.linearCombination_apply ℤ step v
 
 end GAP
 
-/-- A generalized arithmetic progression: the convex progression with homomorphism
-`GAP.stepsHom step` and body `ConvexBody.box bound`, whose points are the
-`origin + ∑ i, w i • step i` with `w ≤ bound`. -/
-structure GAP (G : Type*) [AddCommGroup G] extends ConvexProgression G where
+/-- A generalized arithmetic progression: the convex progression whose homomorphism is
+`GAP.stepsHom step` in the integer coordinates of the standard lattice and whose body is
+`ConvexBody.box bound`. Its points are the `origin + ∑ i, w i • step i` with `w ≤ bound`. -/
+structure GAP (ι G : Type*) [Fintype ι] [AddCommGroup G]
+    extends ConvexProgression (span ℤ (Set.range (Pi.basisFun ℝ ι))) G where
   /-- The steps. -/
-  step : Fin dim → G
+  step : ι → G
   /-- The largest coefficient of each step. The length of the step `i` is `bound i + 1`. -/
-  bound : Fin dim → ℕ
-  hom := GAP.stepsHom step
+  bound : ι → ℕ
+  hom := (GAP.stepsHom step).comp
+    ((Pi.basisFun ℝ ι).restrictScalars ℤ).equivFun.toLinearMap.toAddMonoidHom
   body := .box bound
   /-- The homomorphism of the convex progression is given by the steps. -/
-  hom_eq : hom = GAP.stepsHom step := by rfl
+  hom_eq : hom = (GAP.stepsHom step).comp
+    ((Pi.basisFun ℝ ι).restrictScalars ℤ).equivFun.toLinearMap.toAddMonoidHom := by rfl
   /-- The body of the convex progression is the box of the bounds. -/
   body_eq : body = .box bound := by rfl
 
@@ -98,126 +104,131 @@ namespace GAP
 
 attribute [simp] hom_eq body_eq
 
-variable {G : Type*} [AddCommGroup G]
+variable {ι κ G : Type*} [Fintype ι] [Fintype κ] [AddCommGroup G]
 
 /-- The point `origin + ∑ i, w i • step i`. -/
 @[expose]
-def eval (P : GAP G) (w : Fin P.dim → ℕ) : G := P.origin + ∑ i, w i • P.step i
+def eval (P : GAP ι G) (w : ι → ℕ) : G := P.origin + ∑ i, w i • P.step i
 
 /-- The points of a progression are those of its convex progression. -/
-instance : Membership G (GAP G) where
+instance : Membership G (GAP ι G) where
   mem P x := x ∈ P.toConvexProgression
 
 /-- The number `∏ i, (P.bound i + 1)` of coefficient vectors `w ≤ P.bound` of a GAP. -/
 @[expose]
-def size (P : GAP G) : ℕ := ∏ i, (P.bound i + 1)
+def size (P : GAP ι G) : ℕ := ∏ i, (P.bound i + 1)
 
 /-- The multiple `t • P` of a progression multiplies the origin and the bound by `t`, so that its
 points are the sums of `t` points of `P`. -/
-instance : SMul ℕ (GAP G) where
+instance : SMul ℕ (GAP ι G) where
   smul t P :=
-    { dim := P.dim, origin := t • P.origin, hom := P.hom, step := P.step, bound := t • P.bound,
+    { origin := t • P.origin, hom := P.hom, step := P.step, bound := t • P.bound,
       hom_eq := P.hom_eq }
 
 /-- The concatenation of two progressions adds the origins and concatenates the steps and the
 bounds, so that its points are the sums of a point of `P` and a point of `Q`. -/
 @[expose]
-def append (P Q : GAP G) : GAP G :=
-  { dim := P.dim + Q.dim, origin := P.origin + Q.origin, step := Fin.append P.step Q.step,
-    bound := Fin.append P.bound Q.bound }
+noncomputable def append (P : GAP ι G) (Q : GAP κ G) : GAP (ι ⊕ κ) G :=
+  { origin := P.origin + Q.origin, step := Sum.elim P.step Q.step,
+    bound := Sum.elim P.bound Q.bound }
 
 /-- The translate `c +ᵥ P` of a progression adds `c` to the origin. -/
-instance : VAdd G (GAP G) where
+instance : VAdd G (GAP ι G) where
   vadd c P := { P with origin := c + P.origin }
 
 /-! ### Points -/
 
-@[simp] lemma dim_nsmul (t : ℕ) (P : GAP G) : (t • P).dim = P.dim := rfl
-
 @[simp]
-lemma mem_toConvexProgression {P : GAP G} {x : G} : x ∈ P.toConvexProgression ↔ x ∈ P := .rfl
+lemma mem_toConvexProgression {P : GAP ι G} {x : G} : x ∈ P.toConvexProgression ↔ x ∈ P := .rfl
 
-/-- The point of a GAP with prescribed coefficients, read through its homomorphism. -/
-lemma eval_eq_hom (P : GAP G) (w : Fin P.dim → ℕ) :
-    P.eval w = P.origin + P.hom fun i ↦ (w i : ℤ) := by
+/-- The homomorphism of a GAP sends the lattice point with integer coordinates `v` to
+`GAP.stepsHom P.step v`. -/
+private lemma hom_equivFun_symm (P : GAP ι G) (v : ι → ℤ) :
+    P.hom (((Pi.basisFun ℝ ι).restrictScalars ℤ).equivFun.symm v) = stepsHom P.step v := by
+  rw [hom_eq]
+  exact congrArg (stepsHom P.step) (LinearEquiv.apply_symm_apply _ v)
+
+/-- The point of a GAP with prescribed coefficients, read through `GAP.stepsHom`. -/
+lemma eval_eq_stepsHom (P : GAP ι G) (w : ι → ℕ) :
+    P.eval w = P.origin + stepsHom P.step fun i ↦ (w i : ℤ) := by
   simp [eval, stepsHom_apply]
 
 /-- The points of a progression are the `P.eval w` with `w ≤ P.bound`. -/
-lemma mem_iff_exists_eval {P : GAP G} {x : G} : x ∈ P ↔ ∃ w ≤ P.bound, P.eval w = x := by
+lemma mem_iff_exists_eval {P : GAP ι G} {x : G} : x ∈ P ↔ ∃ w ≤ P.bound, P.eval w = x := by
+  classical
   rw [← mem_toConvexProgression, ConvexProgression.mem_def, P.body_eq,
     ConvexBody.latticePoints_box]
-  simp only [mem_Icc, Pi.le_def, Pi.zero_apply]
+  simp only [mem_map, Equiv.coe_toEmbedding, LinearEquiv.coe_toEquiv, exists_exists_and_eq_and,
+    hom_equivFun_symm, mem_Icc, Pi.le_def, Pi.zero_apply]
   constructor
   · rintro ⟨v, ⟨h₀, hv⟩, rfl⟩
     refine ⟨fun i ↦ (v i).toNat, fun i ↦ by grind [h₀ i, hv i], ?_⟩
-    rw [eval_eq_hom]
+    rw [eval_eq_stepsHom]
     congr with i
     grind [h₀ i]
   · rintro ⟨w, hw, rfl⟩
-    exact ⟨fun i ↦ (w i : ℤ), ⟨fun i ↦ by simp, fun i ↦ by grind [hw i]⟩, (eval_eq_hom ..).symm⟩
+    exact ⟨fun i ↦ (w i : ℤ), ⟨fun i ↦ by simp, fun i ↦ by grind [hw i]⟩,
+      (eval_eq_stepsHom ..).symm⟩
 
-lemma origin_mem (P : GAP G) : P.origin ∈ P := mem_iff_exists_eval.2 ⟨0, zero_le, by simp [eval]⟩
+lemma origin_mem (P : GAP ι G) : P.origin ∈ P :=
+  mem_iff_exists_eval.2 ⟨0, zero_le, by simp [eval]⟩
 
 /-! ### The size of a progression -/
 
-private lemma card_latticePoints_body (P : GAP G) : #P.body.latticePoints = P.size := by
-  rw [P.body_eq, ConvexBody.latticePoints_box]
+private lemma card_latticePoints_body (P : GAP ι G) :
+    #(P.body.latticePoints (span ℤ (Set.range (Pi.basisFun ℝ ι)))) = P.size := by
+  classical
+  rw [P.body_eq, ConvexBody.latticePoints_box, card_map]
   simp [size, Pi.card_Icc]
 
 /-- A GAP `P` has at most `P.size` elements. -/
-lemma card_le_size [DecidableEq G] (P : GAP G) : #P.toFinset ≤ P.size :=
+lemma card_le_size [DecidableEq G] (P : GAP ι G) : #P.toFinset ≤ P.size :=
   P.card_toFinset_le.trans_eq P.card_latticePoints_body
 
 /-! ### Concatenation -/
 
-@[simp] lemma dim_append (P Q : GAP G) : (append P Q).dim = P.dim + Q.dim := rfl
-
-/-- The point of `GAP.append P Q` with coefficients `Fin.append u v` is the sum of the points of `P`
+/-- The point of `GAP.append P Q` with coefficients `Sum.elim u v` is the sum of the points of `P`
 and of `Q` with coefficients `u` and `v`. -/
-private lemma eval_append (P Q : GAP G) (u : Fin P.dim → ℕ) (v : Fin Q.dim → ℕ) :
-    (append P Q).eval (Fin.append u v) = P.eval u + Q.eval v := by
+private lemma eval_append (P : GAP ι G) (Q : GAP κ G) (u : ι → ℕ) (v : κ → ℕ) :
+    (append P Q).eval (Sum.elim u v) = P.eval u + Q.eval v := by
   unfold append
-  simp only [eval, Fin.sum_univ_add, Fin.append_left, Fin.append_right]
+  simp only [eval, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
   exact add_add_add_comm _ _ _ _
 
-/-- A function `w ≤ Fin.append a b` is the concatenation of functions below `a` and `b`. -/
-private lemma le_append_iff {m n : ℕ} {a : Fin m → ℕ} {b : Fin n → ℕ} {w : Fin (m + n) → ℕ} :
-    w ≤ Fin.append a b ↔ (fun i ↦ w (Fin.castAdd n i)) ≤ a ∧ (fun i ↦ w (Fin.natAdd m i)) ≤ b := by
-  simp [Pi.le_def, Fin.forall_fin_add]
-
 /-- The points of `GAP.append P Q` are the sums of a point of `P` and a point of `Q`. -/
-lemma mem_append {P Q : GAP G} {x : G} : x ∈ append P Q ↔ ∃ y ∈ P, ∃ z ∈ Q, y + z = x := by
+lemma mem_append {P : GAP ι G} {Q : GAP κ G} {x : G} :
+    x ∈ append P Q ↔ ∃ y ∈ P, ∃ z ∈ Q, y + z = x := by
   simp only [mem_iff_exists_eval]
   constructor
   · rintro ⟨w, hw, rfl⟩
-    obtain ⟨u, v, rfl⟩ : ∃ u v, Fin.append u v = w := ⟨_, _, Fin.append_castAdd_natAdd⟩
-    obtain ⟨hu, hv⟩ := le_append_iff.1 hw
-    exact ⟨_, ⟨u, by simpa using hu, rfl⟩, _, ⟨v, by simpa using hv, rfl⟩, (eval_append ..).symm⟩
+    obtain ⟨u, v, rfl⟩ : ∃ u v, Sum.elim u v = w := ⟨_, _, Sum.elim_comp_inl_inr w⟩
+    obtain ⟨hu, hv⟩ := Sum.elim_le_elim_iff.1 hw
+    exact ⟨_, ⟨u, hu, rfl⟩, _, ⟨v, hv, rfl⟩, (eval_append ..).symm⟩
   · rintro ⟨_, ⟨u, hu, rfl⟩, _, ⟨v, hv, rfl⟩, rfl⟩
-    exact ⟨Fin.append u v, le_append_iff.2 (by simpa using ⟨hu, hv⟩), eval_append ..⟩
+    exact ⟨Sum.elim u v, Sum.elim_le_elim_iff.2 ⟨hu, hv⟩, eval_append ..⟩
 
 @[simp]
-lemma toFinset_append [DecidableEq G] (P Q : GAP G) :
+lemma toFinset_append [DecidableEq G] (P : GAP ι G) (Q : GAP κ G) :
     (append P Q).toFinset = P.toFinset + Q.toFinset := by
   ext
   simp [mem_append, mem_add]
 
-lemma size_append (P Q : GAP G) : (append P Q).size = P.size * Q.size := by
+lemma size_append (P : GAP ι G) (Q : GAP κ G) : (append P Q).size = P.size * Q.size := by
   unfold append
-  simp [size, Fin.prod_univ_add]
+  simp [size, Fintype.prod_sum_type]
 
 /-! ### Multiples -/
 
-private lemma mem_nsmul {t : ℕ} {P : GAP G} {x : G} :
+private lemma mem_nsmul {t : ℕ} {P : GAP ι G} {x : G} :
     x ∈ t • P ↔ ∃ w ≤ t • P.bound, t • P.origin + ∑ i, w i • P.step i = x :=
   mem_iff_exists_eval
 
 @[simp]
-lemma mem_zero_nsmul {P : GAP G} {x : G} : x ∈ 0 • P ↔ x = 0 := by
+lemma mem_zero_nsmul {P : GAP ι G} {x : G} : x ∈ 0 • P ↔ x = 0 := by
   simp [mem_nsmul, eq_comm]
 
 /-- The points of `(t + 1) • P` are the sums of a point of `t • P` and a point of `P`. -/
-lemma mem_succ_nsmul {t : ℕ} {P : GAP G} {x : G} :
+lemma mem_succ_nsmul {t : ℕ} {P : GAP ι G} {x : G} :
     x ∈ (t + 1) • P ↔ ∃ y ∈ t • P, ∃ z ∈ P, y + z = x := by
   simp only [mem_nsmul]
   simp only [mem_iff_exists_eval, eval]
@@ -233,7 +244,8 @@ lemma mem_succ_nsmul {t : ℕ} {P : GAP G} {x : G} :
 
 /-- The points of `t • P` are the sums of `t` points of `P`. -/
 @[simp]
-lemma toFinset_nsmul [DecidableEq G] (t : ℕ) (P : GAP G) : (t • P).toFinset = t • P.toFinset := by
+lemma toFinset_nsmul [DecidableEq G] (t : ℕ) (P : GAP ι G) :
+    (t • P).toFinset = t • P.toFinset := by
   induction t with
   | zero =>
     ext
@@ -244,10 +256,8 @@ lemma toFinset_nsmul [DecidableEq G] (t : ℕ) (P : GAP G) : (t • P).toFinset 
 
 /-! ### Translates -/
 
-@[simp] lemma dim_vadd (c : G) (P : GAP G) : (c +ᵥ P).dim = P.dim := rfl
-
 /-- The points of `c +ᵥ P` are the translates by `c` of the points of `P`. -/
-lemma mem_vadd {c x : G} {P : GAP G} : x ∈ c +ᵥ P ↔ ∃ y ∈ P, c + y = x := by
+lemma mem_vadd {c x : G} {P : GAP ι G} : x ∈ c +ᵥ P ↔ ∃ y ∈ P, c + y = x := by
   simp only [mem_iff_exists_eval]
   constructor
   · rintro ⟨w, hw, rfl⟩
@@ -256,34 +266,40 @@ lemma mem_vadd {c x : G} {P : GAP G} : x ∈ c +ᵥ P ↔ ∃ y ∈ P, c + y = x
     exact ⟨w, hw, add_assoc ..⟩
 
 @[simp]
-lemma toFinset_vadd [DecidableEq G] (c : G) (P : GAP G) : (c +ᵥ P).toFinset = c +ᵥ P.toFinset := by
+lemma toFinset_vadd [DecidableEq G] (c : G) (P : GAP ι G) :
+    (c +ᵥ P).toFinset = c +ᵥ P.toFinset := by
   ext
   simp [mem_vadd, mem_vadd_finset]
 
 /-! ### Progressions of subset sums -/
 
-/-- The progression `P` with the step `a` of length `2` added in front. Its points are
+/-- The progression `P` with the step `a` of length `2` added at the index `none`. Its points are
 `{0, a} + P`. -/
 @[expose]
-def cons (a : G) (P : GAP G) : GAP G :=
-  { dim := P.dim + 1, origin := P.origin, step := Fin.cons a P.step, bound := Fin.cons 1 P.bound }
+noncomputable def cons (a : G) (P : GAP ι G) : GAP (Option ι) G :=
+  { origin := P.origin, step := fun o ↦ o.elim a P.step, bound := fun o ↦ o.elim 1 P.bound }
 
-@[simp] lemma dim_cons (a : G) (P : GAP G) : (cons a P).dim = P.dim + 1 := rfl
-
-private lemma eval_cons (a : G) (P : GAP G) (n : ℕ) (w : Fin P.dim → ℕ) :
-    (cons a P).eval (Fin.cons n w) = n • a + P.eval w := by
+private lemma eval_cons (a : G) (P : GAP ι G) (n : ℕ) (w : ι → ℕ) :
+    (cons a P).eval (fun o ↦ o.elim n w) = n • a + P.eval w := by
   unfold cons
-  simp only [eval, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+  simp only [eval, Fintype.sum_option, Option.elim_none, Option.elim_some]
   exact add_left_comm _ _ _
 
+omit [Fintype ι] in
+/-- A function on `Option ι` is below `fun o ↦ o.elim m b` if and only if its value at `none` is
+below `m` and its restriction to `ι` is below `b`. -/
+private lemma option_elim_le_elim_iff {m n : ℕ} {u b : ι → ℕ} :
+    (fun o : Option ι ↦ o.elim n u) ≤ (fun o ↦ o.elim m b) ↔ n ≤ m ∧ u ≤ b := by
+  simp [Pi.le_def, Option.forall]
+
 /-- The points of `GAP.cons a P` are the points of `P` and their translates by `a`. -/
-lemma mem_cons {a x : G} {P : GAP G} : x ∈ cons a P ↔ x ∈ P ∨ ∃ y ∈ P, a + y = x := by
+lemma mem_cons {a x : G} {P : GAP ι G} : x ∈ cons a P ↔ x ∈ P ∨ ∃ y ∈ P, a + y = x := by
   simp only [mem_iff_exists_eval]
   constructor
   · rintro ⟨w, hw, rfl⟩
-    obtain ⟨n, u, rfl⟩ : ∃ (n : ℕ) (u : Fin P.dim → ℕ), Fin.cons n u = w :=
-      ⟨_, _, Fin.cons_self_tail w⟩
-    obtain ⟨hn, hu⟩ := Fin.cons_le_cons.1 hw
+    obtain ⟨n, u, rfl⟩ : ∃ (n : ℕ) (u : ι → ℕ), (fun o : Option ι ↦ o.elim n u) = w :=
+      ⟨_, _, funext fun o ↦ by cases o <;> rfl⟩
+    obtain ⟨hn, hu⟩ := option_elim_le_elim_iff.1 hw
     rw [eval_cons]
     obtain rfl | rfl := Nat.le_one_iff_eq_zero_or_eq_one.1 hn
     · left
@@ -291,33 +307,33 @@ lemma mem_cons {a x : G} {P : GAP G} : x ∈ cons a P ↔ x ∈ P ∨ ∃ y ∈ 
     · right
       exact ⟨_, ⟨u, hu, rfl⟩, by simp⟩
   · rintro (⟨w, hw, rfl⟩ | ⟨_, ⟨w, hw, rfl⟩, rfl⟩)
-    · exact ⟨Fin.cons 0 w, Fin.cons_le_cons.2 ⟨zero_le_one, hw⟩, (eval_cons ..).trans (by simp)⟩
-    · exact ⟨Fin.cons 1 w, Fin.cons_le_cons.2 ⟨le_rfl, hw⟩, (eval_cons ..).trans (by simp)⟩
+    · exact ⟨fun o ↦ o.elim 0 w, option_elim_le_elim_iff.2 ⟨zero_le_one, hw⟩,
+        (eval_cons ..).trans (by simp)⟩
+    · exact ⟨fun o ↦ o.elim 1 w, option_elim_le_elim_iff.2 ⟨le_rfl, hw⟩,
+        (eval_cons ..).trans (by simp)⟩
 
 @[simp]
-lemma toFinset_cons [DecidableEq G] (a : G) (P : GAP G) :
+lemma toFinset_cons [DecidableEq G] (a : G) (P : GAP ι G) :
     (cons a P).toFinset = {0, a} + P.toFinset := by
   ext
   simp [mem_cons, mem_add]
 
-lemma size_cons (a : G) (P : GAP G) : (cons a P).size = 2 * P.size := by
+lemma size_cons (a : G) (P : GAP ι G) : (cons a P).size = 2 * P.size := by
   unfold cons
-  simp [size, Fin.prod_univ_succ]
+  simp [size, Fintype.prod_option]
 
 /-! ### The progression of differences -/
 
 /-- The progression with the steps of `P`, the bound `2 • P.bound` and the origin
 `-∑ i, P.bound i • P.step i`. Its points are `P - P`. -/
 @[expose]
-def difference (P : GAP G) : GAP G :=
-  { dim := P.dim, origin := -∑ i, P.bound i • P.step i, hom := P.hom, step := P.step,
-    bound := 2 • P.bound, hom_eq := P.hom_eq }
-
-@[simp] lemma dim_difference (P : GAP G) : P.difference.dim = P.dim := rfl
+def difference (P : GAP ι G) : GAP ι G :=
+  { origin := -∑ i, P.bound i • P.step i, hom := P.hom, step := P.step, bound := 2 • P.bound,
+    hom_eq := P.hom_eq }
 
 /-- The point of `P.difference` with coefficients `w` is the difference of the points of `P` with
 coefficients `u` and `v` when `w + v = u + P.bound`. -/
-private lemma eval_difference_eq_sub (P : GAP G) {u v w : Fin P.dim → ℕ}
+private lemma eval_difference_eq_sub (P : GAP ι G) {u v w : ι → ℕ}
     (h : ∀ i, w i + v i = u i + P.bound i) : P.difference.eval w = P.eval u - P.eval v := by
   unfold difference
   simp only [eval]
@@ -325,7 +341,8 @@ private lemma eval_difference_eq_sub (P : GAP G) {u v w : Fin P.dim → ℕ}
   simp only [← sum_add_distrib, ← add_nsmul, h]
 
 /-- The points of `P.difference` are the differences of two points of `P`. -/
-lemma mem_difference {P : GAP G} {x : G} : x ∈ P.difference ↔ ∃ y ∈ P, ∃ z ∈ P, y - z = x := by
+lemma mem_difference {P : GAP ι G} {x : G} :
+    x ∈ P.difference ↔ ∃ y ∈ P, ∃ z ∈ P, y - z = x := by
   simp only [mem_iff_exists_eval]
   constructor
   · rintro ⟨w, hw : ∀ i, w i ≤ 2 * P.bound i, rfl⟩
@@ -338,14 +355,14 @@ lemma mem_difference {P : GAP G} {x : G} : x ∈ P.difference ↔ ∃ y ∈ P, �
       eval_difference_eq_sub P fun i ↦ by grind [Pi.add_apply, Pi.sub_apply, hv i]⟩
 
 @[simp]
-lemma toFinset_difference [DecidableEq G] (P : GAP G) :
+lemma toFinset_difference [DecidableEq G] (P : GAP ι G) :
     P.difference.toFinset = P.toFinset - P.toFinset := by
   ext
   simp [mem_difference, mem_sub]
 
-lemma size_difference_le (P : GAP G) : P.difference.size ≤ 2 ^ P.dim * P.size := by
+lemma size_difference_le (P : GAP ι G) : P.difference.size ≤ 2 ^ Fintype.card ι * P.size := by
   dsimp only [difference, size]
-  rw [← Fin.prod_const, ← prod_mul_distrib]
+  rw [← card_univ, ← prod_const, ← prod_mul_distrib]
   gcongr
   simp [mul_add]
 
@@ -353,26 +370,28 @@ lemma size_difference_le (P : GAP G) : P.difference.size ≤ 2 ^ P.dim * P.size 
 
 /-- The multiple `s • P` is `t`-proper if and only if `P` is `s * t`-proper. For `s = 2` and
 `t = 1` this says that `2 • P` is `1`-proper, as in the condition `F₂` of Bilu and in Tao and Vu. -/
-lemma isProper_nsmul_iff (s : ℕ) (t : ℝ) (P : GAP G) : (s • P).IsProper t ↔ P.IsProper (s * t) := by
+lemma isProper_nsmul_iff (s : ℕ) (t : ℝ) (P : GAP ι G) :
+    (s • P).IsProper t ↔ P.IsProper (s * t) := by
   rw [ConvexProgression.IsProper, ConvexProgression.IsProper, P.body_eq, mul_comm, mul_smul,
     ConvexBody.natCast_smul_box]
   rfl
 
 /-- For a natural number `t`, a GAP `P` is `t`-proper if and only if `t • P` has `(t • P).size`
 elements. -/
-lemma isProper_natCast_iff_card_eq_size [DecidableEq G] (t : ℕ) (P : GAP G) :
+lemma isProper_natCast_iff_card_eq_size [DecidableEq G] (t : ℕ) (P : GAP ι G) :
     P.IsProper t ↔ #(t • P).toFinset = (t • P).size := by
   rw [← card_latticePoints_body, ← ConvexProgression.isProper_one_iff_card_toFinset,
     isProper_nsmul_iff, mul_one]
 
-/-- The lattice of relations among the steps of a GAP: the kernel of its homomorphism, that is, the
-integer vectors `v` with `∑ i, v i • P.step i = 0`. -/
+/-- The lattice of relations among the steps of a GAP: the kernel of `GAP.stepsHom P.step`, that
+is, the integer vectors `v` with `∑ i, v i • P.step i = 0`. -/
 @[expose]
-def relations (P : GAP G) : AddSubgroup (Fin P.dim → ℤ) := P.hom.ker
+def relations (P : GAP ι G) : AddSubgroup (ι → ℤ) := (stepsHom P.step).ker
 
-/-- A homomorphism from `Fin d → ℤ` is injective on the box `0 ≤ v ≤ B` if and only if its kernel
+omit [Fintype ι] in
+/-- A homomorphism from `ι → ℤ` is injective on the box `0 ≤ v ≤ B` if and only if its kernel
 contains no nonzero `v` with `|v i| ≤ B i` for all `i`. -/
-private lemma _root_.AddMonoidHom.injOn_Icc_iff {d : ℕ} (f : (Fin d → ℤ) →+ G) (B : Fin d → ℕ) :
+private lemma _root_.AddMonoidHom.injOn_Icc_iff (f : (ι → ℤ) →+ G) (B : ι → ℕ) :
     Set.InjOn f (Set.Icc 0 fun i ↦ (B i : ℤ)) ↔ ∀ v ∈ f.ker, (∀ i, |v i| ≤ B i) → v = 0 := by
   simp only [Set.InjOn, Set.mem_Icc, Pi.le_def, Pi.zero_apply, AddMonoidHom.mem_ker]
   constructor
@@ -395,14 +414,17 @@ private lemma _root_.AddMonoidHom.injOn_Icc_iff {d : ℕ} (f : (Fin d → ℤ) �
 
 /-- For a natural number `t`, a progression is `t`-proper if and only if its steps admit no nonzero
 relation `v` with `|v i| ≤ t * P.bound i` for all `i`. -/
-lemma isProper_natCast_iff_relations (t : ℕ) (P : GAP G) :
+lemma isProper_natCast_iff_relations (t : ℕ) (P : GAP ι G) :
     P.IsProper t ↔ ∀ v ∈ P.relations, (∀ i, |v i| ≤ t * P.bound i) → v = 0 := by
+  classical
   rw [ConvexProgression.IsProper, P.body_eq, ConvexBody.natCast_smul_box,
-    ConvexBody.latticePoints_box, coe_Icc, AddMonoidHom.injOn_Icc_iff]
-  rfl
+    ConvexBody.latticePoints_box, coe_map, ← (Function.Embedding.injective _).injOn.comp_iff]
+  simp only [Equiv.coe_toEmbedding, LinearEquiv.coe_toEquiv, Function.comp_def, hom_equivFun_symm,
+    coe_Icc]
+  exact AddMonoidHom.injOn_Icc_iff ..
 
 /-- A translate of a progression is `t`-proper if and only if the progression is. -/
-lemma isProper_vadd_iff (t : ℝ) (c : G) (P : GAP G) : (c +ᵥ P).IsProper t ↔ P.IsProper t :=
+lemma isProper_vadd_iff (t : ℝ) (c : G) (P : GAP ι G) : (c +ᵥ P).IsProper t ↔ P.IsProper t :=
   .rfl
 
 end GAP
