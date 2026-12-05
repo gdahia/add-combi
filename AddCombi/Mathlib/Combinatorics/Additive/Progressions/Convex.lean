@@ -12,9 +12,9 @@ public import AddCombi.Mathlib.Analysis.Convex.Body
 
 A convex progression in an abelian group `G` is given by a dimension `dim`, an `origin : G`, a
 homomorphism `hom : (Fin dim → ℤ) →+ G` and a convex body `body` in `Fin dim → ℝ`. Its points are
-`origin + hom v` with `v` a lattice point of `body`. We write `x ∈ P` when `x` is a point of `P`,
-and `P.toFinset` is the finset of its points when `G` has decidable equality. It is `t`-proper,
-written `P.Proper t`, when `hom` is injective on the lattice points of `t • body`.
+the elements `origin + hom v`, where `v` is a lattice point of `body`. We write `x ∈ P` when `x` is
+a point of `P`, and `P.toFinset` is the finset of its points when `G` has decidable equality. It is
+`t`-proper, written `P.Proper t`, when `hom` is injective on the lattice points of `t • body`.
 
 ## Main definitions
 
@@ -39,7 +39,7 @@ public section
 open Finset
 open scoped Pointwise
 
-/-- A convex progression: the set of the points `origin + hom v` with `v` a lattice point of
+/-- A convex progression: the set of the elements `origin + hom v`, where `v` is a lattice point of
 `body`. -/
 structure ConvexProgression (G : Type*) [AddCommGroup G] where
   /-- The dimension of the ambient lattice. -/
@@ -55,8 +55,8 @@ namespace ConvexProgression
 
 variable {G : Type*} [AddCommGroup G] {P : ConvexProgression G}
 
-/-- The points of a convex progression are the `origin + hom v` with `v` a lattice point of
-`body`. -/
+/-- An element `x` belongs to a convex progression `P` if `x = P.origin + P.hom v` for some lattice
+point `v` of `P.body`. -/
 instance : Membership G (ConvexProgression G) where
   mem P x := ∃ v ∈ P.body.latticePoints, P.origin + P.hom v = x
 
