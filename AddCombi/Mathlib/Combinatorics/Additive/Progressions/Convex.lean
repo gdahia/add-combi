@@ -100,7 +100,7 @@ lemma isProper_one_iff_card_toFinset [DecidableEq G] :
 /-- Every convex progression is `0`-proper, because `0` is the only lattice point of
 `0 • body`. -/
 @[simp]
-lemma isProper_zero (P : ConvexProgression G) : P.IsProper 0 := by
+protected lemma IsProper.zero (P : ConvexProgression G) : P.IsProper 0 := by
   simp [IsProper]
 
 /-- If the body contains `0`, then being `b`-proper implies being `a`-proper for all
