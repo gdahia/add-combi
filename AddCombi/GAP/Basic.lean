@@ -265,7 +265,7 @@ lemma coe_points (P : GAP ι G) : (P.points : Set G) = P :=
 lemma mem_points {P : GAP ι G} {x : G} : x ∈ P.points ↔ x ∈ P :=
   Set.Finite.mem_toFinset _
 
-private lemma card_points (P : GAP ι G) : #P.points = (P : Set G).ncard :=
+lemma card_points (P : GAP ι G) : #P.points = (P : Set G).ncard :=
   (Set.ncard_eq_toFinset_card _ _).symm
 
 /-- A GAP `P` has at most `P.size` elements. -/
