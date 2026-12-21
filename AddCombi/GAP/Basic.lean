@@ -133,6 +133,7 @@ def size (P : GAP ι G) : ℕ := ∏ i, (P.bound i + 1)
 
 /-- The multiple `t • P` of a progression multiplies the origin and the bound by `t`, so that its
 points are the sums of `t` points of `P`. -/
+@[simps]
 instance : SMul ℕ (GAP ι G) where
   smul t P := { P with origin := t • P.origin, bound := t • P.bound }
 
@@ -145,6 +146,7 @@ def append (P : GAP ι G) (Q : GAP κ G) : GAP (ι ⊕ κ) G where
   bound := Sum.elim P.bound Q.bound
 
 /-- The translate `c +ᵥ P` of a progression adds `c` to the origin. -/
+@[simps]
 instance : VAdd G (GAP ι G) where
   vadd c P := { P with origin := c + P.origin }
 
