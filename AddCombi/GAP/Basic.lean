@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Order.Compact
 
+import AddCombi.Mathlib.Algebra.Order.Module.Pointwise
 import AddCombi.Mathlib.Order.Basic
 import Mathlib.Algebra.Module.ZLattice.Basic
 import Mathlib.Data.Pi.Interval
@@ -169,10 +170,10 @@ omit [Fintype ι] in
 /-- Scaling the box `Set.Icc 0 B` by `t` gives the box `Set.Icc 0 (t • B)`. -/
 private lemma natCast_smul_Icc (t : ℕ) (B : ι → ℕ) :
     (t : ℝ) • Set.Icc (0 : ι → ℝ) (fun i ↦ (B i : ℝ)) = Set.Icc 0 fun i ↦ ((t • B) i : ℝ) := by
-  ext x
   obtain rfl | ht := t.eq_zero_or_pos
-  · simp [Set.zero_smul_set, Pi.le_def, ← Pi.zero_def]
-  · simp [Set.mem_smul_set_iff_inv_smul_mem₀, ht.ne', Pi.le_def, inv_mul_le_iff₀, ht]
+  · ext x
+    simp [Set.zero_smul_set, Pi.le_def, ← Pi.zero_def]
+  · simp [ht, Pi.smul_def]
 
 /-! ### Points -/
 

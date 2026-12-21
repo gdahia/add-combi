@@ -12,6 +12,7 @@ public import AddCombi.Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import AddCombi.Mathlib.Algebra.GroupWithZero.Indicator
 public import AddCombi.Mathlib.Algebra.Notation.Indicator
 public import AddCombi.Mathlib.Algebra.Order.GroupWithZero.Indicator
+public import AddCombi.Mathlib.Algebra.Order.Module.Pointwise
 public import AddCombi.Mathlib.Algebra.Star.Pi
 public import AddCombi.Mathlib.Analysis.Convex.Star
 public import AddCombi.Mathlib.Combinatorics.Additive.ApproximateSubgroup
