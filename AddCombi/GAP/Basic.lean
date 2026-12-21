@@ -47,18 +47,21 @@ distinct.
 
 ## Main statements
 
-* `GAP.mem_iff_exists_point`: the points of `P` are the `P.point w` with `w ≤ P.bound`.
+* `GAP.mem_iff_exists_point` and `GAP.coe_eq_image`: the points of `P` are the
+  `P.point w` with `w ≤ P.bound`.
 * `GAP.isProper_natCast_iff_card_eq_size`: for a natural number `t`, a GAP `P` is `t`-proper if and
   only if `t • P` has `(t • P).size` elements.
 * `GAP.isProper_nsmul_iff`: the multiple `s • P` is `t`-proper if and only if `P` is `s * t`-proper.
-* `GAP.mem_append` and `GAP.points_append`: the points of `GAP.append P Q` are the sums of a
-  point of `P` and a point of `Q`.
-* `GAP.mem_succ_nsmul` and `GAP.points_nsmul`: the points of `t • P` are the sums of `t` points
-  of `P`.
-* `GAP.mem_vadd` and `GAP.points_vadd`: the points of `c +ᵥ P` are the translates by `c` of the
-  points of `P`.
-* `GAP.mem_cons` and `GAP.points_cons`: the points of `GAP.cons a P` are `{0, a} + P`.
-* `GAP.mem_difference` and `GAP.points_difference`: the points of `P.difference` are `P - P`.
+* `GAP.mem_append`, `GAP.coe_append` and `GAP.points_append`: the points of `GAP.append P Q` are the
+  sums of a point of `P` and a point of `Q`.
+* `GAP.mem_succ_nsmul`, `GAP.coe_nsmul` and `GAP.points_nsmul`: the points of `t • P` are the sums
+  of `t` points of `P`.
+* `GAP.mem_vadd`, `GAP.coe_vadd` and `GAP.points_vadd`: the points of `c +ᵥ P` are the translates by
+  `c` of the points of `P`.
+* `GAP.mem_cons`, `GAP.coe_cons` and `GAP.points_cons`: the points of `GAP.cons a P` are
+  `{0, a} + P`.
+* `GAP.mem_difference`, `GAP.coe_difference` and `GAP.points_difference`: the points of
+  `P.difference` are `P - P`.
 * `GAP.isProper_natCast_iff_relations`: for a natural number `t`, a progression is `t`-proper if and
   only if no nonzero relation `v` has `|v i| ≤ t * P.bound i` for all `i`.
 
@@ -231,6 +234,10 @@ lemma mem_iff_exists_point {P : GAP ι G} {x : G} : x ∈ P ↔ ∃ w ≤ P.boun
     exact ⟨fun i ↦ (w i : ℤ), ⟨fun i ↦ by simp, fun i ↦ by grind [hw i]⟩,
       (point_eq_stepsHom ..).symm⟩
 
+lemma coe_eq_image (P : GAP ι G) : (P : Set G) = P.point '' Set.Iic P.bound := by
+  ext
+  simp [mem_iff_exists_point]
+
 @[simp]
 lemma origin_mem (P : GAP ι G) : P.origin ∈ P :=
   mem_iff_exists_point.2 ⟨0, zero_le, by simp [point]⟩
@@ -285,10 +292,14 @@ lemma mem_append {P : GAP ι G} {Q : GAP κ G} {x : G} :
     exact ⟨Sum.elim u v, Sum.elim_le_elim_iff.2 ⟨hu, hv⟩, by simp⟩
 
 @[simp]
-lemma points_append [DecidableEq G] (P : GAP ι G) (Q : GAP κ G) :
-    (append P Q).points = P.points + Q.points := by
+lemma coe_append (P : GAP ι G) (Q : GAP κ G) : (append P Q : Set G) = P + Q := by
   ext
-  simp [mem_append, mem_add]
+  simp [mem_append, Set.mem_add]
+
+@[simp]
+lemma points_append [DecidableEq G] (P : GAP ι G) (Q : GAP κ G) :
+    (append P Q).points = P.points + Q.points :=
+  coe_injective <| by simp
 
 @[simp]
 lemma size_append (P : GAP ι G) (Q : GAP κ G) : (append P Q).size = P.size * Q.size := by
@@ -303,6 +314,10 @@ private lemma mem_nsmul {t : ℕ} {P : GAP ι G} {x : G} :
 @[simp]
 lemma mem_zero_nsmul {P : GAP ι G} {x : G} : x ∈ 0 • P ↔ x = 0 := by
   simp [mem_nsmul, eq_comm]
+
+lemma coe_zero_nsmul (P : GAP ι G) : ((0 • P : GAP ι G) : Set G) = 0 := by
+  ext
+  simp
 
 /-- The points of `(t + 1) • P` are the sums of a point of `t • P` and a point of `P`. -/
 lemma mem_succ_nsmul {t : ℕ} {P : GAP ι G} {x : G} :
@@ -319,17 +334,21 @@ lemma mem_succ_nsmul {t : ℕ} {P : GAP ι G} {x : G} :
     refine ⟨u + v, fun i ↦ (by grind [Pi.add_apply, hu i, hv i] : _ ≤ (t + 1) * P.bound i), ?_⟩
     simp [succ_nsmul, add_nsmul, sum_add_distrib, add_add_add_comm]
 
-/-- The points of `t • P` are the sums of `t` points of `P`. -/
+lemma coe_succ_nsmul (t : ℕ) (P : GAP ι G) :
+    (((t + 1) • P : GAP ι G) : Set G) = (t • P : GAP ι G) + P := by
+  ext
+  simp [mem_succ_nsmul, Set.mem_add]
+
+@[simp, norm_cast]
+lemma coe_nsmul (t : ℕ) (P : GAP ι G) : ((t • P : GAP ι G) : Set G) = t • (P : Set G) := by
+  induction t with
+  | zero => simp [coe_zero_nsmul]
+  | succ t ih => rw [coe_succ_nsmul, ih, succ_nsmul]
+
 @[simp]
 lemma points_nsmul [DecidableEq G] (t : ℕ) (P : GAP ι G) :
-    (t • P).points = t • P.points := by
-  induction t with
-  | zero =>
-    ext
-    simp
-  | succ t ih =>
-    ext
-    simp [mem_succ_nsmul, succ_nsmul, mem_add, ← ih]
+    (t • P).points = t • P.points :=
+  coe_injective <| by simp
 
 /-! ### Translates -/
 
@@ -342,11 +361,15 @@ lemma mem_vadd {c x : G} {P : GAP ι G} : x ∈ c +ᵥ P ↔ ∃ y ∈ P, c + y 
   · rintro ⟨_, ⟨w, hw, rfl⟩, rfl⟩
     exact ⟨w, hw, add_assoc ..⟩
 
+@[simp, norm_cast]
+lemma coe_vadd (c : G) (P : GAP ι G) : ((c +ᵥ P : GAP ι G) : Set G) = c +ᵥ (P : Set G) := by
+  ext
+  simp [mem_vadd, Set.mem_vadd_set]
+
 @[simp]
 lemma points_vadd [DecidableEq G] (c : G) (P : GAP ι G) :
-    (c +ᵥ P).points = c +ᵥ P.points := by
-  ext
-  simp [mem_vadd, mem_vadd_finset]
+    (c +ᵥ P).points = c +ᵥ P.points :=
+  coe_injective <| by simp
 
 /-! ### Progressions of subset sums -/
 
@@ -380,10 +403,14 @@ lemma mem_cons {a x : G} {P : GAP ι G} : x ∈ cons a P ↔ x ∈ P ∨ ∃ y �
         by simp [Function.comp_def]⟩
 
 @[simp]
-lemma points_cons [DecidableEq G] (a : G) (P : GAP ι G) :
-    (cons a P).points = {0, a} + P.points := by
+lemma coe_cons (a : G) (P : GAP ι G) : (cons a P : Set G) = {0, a} + P := by
   ext
-  simp [mem_cons, mem_add]
+  simp [mem_cons, Set.mem_add]
+
+@[simp]
+lemma points_cons [DecidableEq G] (a : G) (P : GAP ι G) :
+    (cons a P).points = {0, a} + P.points :=
+  coe_injective <| by simp
 
 omit [AddCommGroup G] in
 @[simp]
@@ -423,10 +450,14 @@ lemma mem_difference {P : GAP ι G} {x : G} :
       point_difference_eq_sub P fun i ↦ by grind [Pi.add_apply, Pi.sub_apply, hv i]⟩
 
 @[simp]
-lemma points_difference [DecidableEq G] (P : GAP ι G) :
-    P.difference.points = P.points - P.points := by
+lemma coe_difference (P : GAP ι G) : (P.difference : Set G) = P - P := by
   ext
-  simp [mem_difference, mem_sub]
+  simp [mem_difference, Set.mem_sub]
+
+@[simp]
+lemma points_difference [DecidableEq G] (P : GAP ι G) :
+    P.difference.points = P.points - P.points :=
+  coe_injective <| by simp
 
 lemma size_difference_le (P : GAP ι G) : P.difference.size ≤ 2 ^ Fintype.card ι * P.size := by
   simp only [size, difference_bound, Pi.smul_apply, smul_eq_mul]
