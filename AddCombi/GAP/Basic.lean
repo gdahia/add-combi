@@ -7,7 +7,6 @@ module
 
 public import AddCombi.ConvexProgression.Basic
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
-public import Mathlib.Algebra.Group.Pointwise.Finset.Scalar
 public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Data.Pi.Interval
 public import Mathlib.LinearAlgebra.Basis.Submodule
@@ -178,6 +177,11 @@ private lemma natCast_smul_Icc (t : ℕ) (B : ι → ℕ) :
     simp [Set.zero_smul_set, Pi.le_def, ← Pi.zero_def]
   · simp [ht, Pi.smul_def]
 
+@[simp]
+lemma toConvexProgression_vadd (c : G) (P : GAP ι G) :
+    (c +ᵥ P).toConvexProgression = c +ᵥ P.toConvexProgression := by
+  rfl
+
 /-! ### Points -/
 
 @[simp]
@@ -240,7 +244,7 @@ lemma coe_eq_image (P : GAP ι G) : (P : Set G) = P.point '' Set.Iic P.bound := 
 
 @[simp]
 lemma origin_mem (P : GAP ι G) : P.origin ∈ P :=
-  mem_iff_exists_point.2 ⟨0, zero_le, by simp [point]⟩
+  P.toConvexProgression.origin_mem <| Set.left_mem_Icc.2 fun _ ↦ Nat.cast_nonneg _
 
 /-! ### The finset of points and the size of a progression -/
 
@@ -357,23 +361,17 @@ lemma points_nsmul [DecidableEq G] (t : ℕ) (P : GAP ι G) :
 /-! ### Translates -/
 
 /-- The points of `c +ᵥ P` are the translates by `c` of the points of `P`. -/
-lemma mem_vadd {c x : G} {P : GAP ι G} : x ∈ c +ᵥ P ↔ ∃ y ∈ P, c + y = x := by
-  simp only [mem_iff_exists_point]
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    exact ⟨_, ⟨w, hw, rfl⟩, (add_assoc ..).symm⟩
-  · rintro ⟨_, ⟨w, hw, rfl⟩, rfl⟩
-    exact ⟨w, hw, add_assoc ..⟩
+lemma mem_vadd {c x : G} {P : GAP ι G} : x ∈ c +ᵥ P ↔ ∃ y ∈ P, c + y = x :=
+  P.toConvexProgression.mem_vadd
 
 @[simp, norm_cast]
-lemma coe_vadd (c : G) (P : GAP ι G) : ((c +ᵥ P : GAP ι G) : Set G) = c +ᵥ (P : Set G) := by
-  ext
-  simp [mem_vadd, Set.mem_vadd_set]
+lemma coe_vadd (c : G) (P : GAP ι G) : ((c +ᵥ P : GAP ι G) : Set G) = c +ᵥ (P : Set G) :=
+  P.toConvexProgression.coe_vadd c
 
 @[simp]
 lemma points_vadd [DecidableEq G] (c : G) (P : GAP ι G) :
     (c +ᵥ P).points = c +ᵥ P.points :=
-  coe_injective <| by simp
+  P.toConvexProgression.points_vadd c
 
 /-! ### Progressions of subset sums -/
 
@@ -527,6 +525,6 @@ lemma isProper_natCast_iff_relations (t : ℕ) (P : GAP ι G) :
 /-- A translate of a progression is `t`-proper if and only if the progression is. -/
 @[simp]
 lemma isProper_vadd_iff (t : ℝ) (c : G) (P : GAP ι G) : (c +ᵥ P).IsProper t ↔ P.IsProper t :=
-  .rfl
+  P.toConvexProgression.isProper_vadd_iff t c
 
 end GAP

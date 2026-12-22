@@ -5,6 +5,7 @@ Authors: Gabriel Dahia
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Finset.Scalar
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Algebra.Group.Defs
@@ -34,6 +35,8 @@ every `M` with `[M.IsLattice K]` is discrete, but this is not yet in Mathlib.
 * `ConvexProgression.toSet`: the set of points of a convex progression.
 * `ConvexProgression.points`: the finset of points of a convex progression with a discrete lattice.
 * `ConvexProgression.IsProper t`: `hom` is injective on the lattice points of `t • body`.
+* `c +ᵥ P`: the translate of `P`, with origin `c + P.origin`.
+* `ConvexProgression.relations`: the kernel of `hom`.
 
 ## Main statements
 
@@ -41,6 +44,10 @@ every `M` with `[M.IsLattice K]` is discrete, but this is not yet in Mathlib.
   lattice.
 * `ConvexProgression.isProper_one_iff_ncard`: a convex progression is `1`-proper if and only if it
   has as many points as its body has lattice points.
+* `ConvexProgression.mem_vadd`, `ConvexProgression.coe_vadd` and `ConvexProgression.points_vadd`:
+  the points of `c +ᵥ P` are the translates by `c` of the points of `P`.
+* `ConvexProgression.isProper_iff_relations`: `P` is `t`-proper if and only if no nonzero relation
+  is a difference of two lattice points of `t • body`.
 * `ConvexProgression.IsProper.mono`: if the body contains `0`, then being `b`-proper implies being
   `a`-proper for all `0 ≤ a ≤ b`.
 
@@ -125,7 +132,62 @@ lemma coe_eq_image (P : ConvexProgression K M G) :
 def IsProper (t : K) (P : ConvexProgression K M G) : Prop :=
   Set.InjOn P.hom {ℓ : M | (ℓ : V) ∈ t • P.body}
 
+/-- The origin is a point of a convex progression whose body contains `0`. -/
+lemma origin_mem (h₀ : 0 ∈ P.body) : P.origin ∈ P := ⟨0, h₀, by simp⟩
+
+/-! ### Translates -/
+
+/-- The translate `c +ᵥ P` of a convex progression adds `c` to the origin. -/
+@[simps]
+instance : VAdd G (ConvexProgression K M G) where
+  vadd c P := { P with origin := c + P.origin }
+
+/-- The points of `c +ᵥ P` are the translates by `c` of the points of `P`. -/
+lemma mem_vadd {c x : G} : x ∈ c +ᵥ P ↔ ∃ y ∈ P, c + y = x := by
+  constructor
+  · rintro ⟨ℓ, hℓ, rfl⟩
+    exact ⟨_, ⟨ℓ, hℓ, rfl⟩, (add_assoc ..).symm⟩
+  · rintro ⟨_, ⟨ℓ, hℓ, rfl⟩, rfl⟩
+    exact ⟨ℓ, hℓ, add_assoc ..⟩
+
+@[simp, norm_cast]
+lemma coe_vadd (c : G) (P : ConvexProgression K M G) :
+    ((c +ᵥ P : ConvexProgression K M G) : Set G) = c +ᵥ (P : Set G) := by
+  ext
+  simp [mem_vadd, Set.mem_vadd_set]
+
+/-- A translate of a convex progression is `t`-proper if and only if the progression is. -/
+@[simp]
+lemma isProper_vadd_iff (t : K) (c : G) (P : ConvexProgression K M G) :
+    (c +ᵥ P).IsProper t ↔ P.IsProper t :=
+  .rfl
+
 end Semiring
+
+section Relations
+
+variable {K R V G : Type*} [Semiring K] [PartialOrder K] [Ring R] [AddCommGroup V] [Module R V]
+  [SMul K V] [TopologicalSpace V] {M : Submodule R V} [AddCommGroup G]
+
+/-- The lattice of relations of a convex progression `P`: the kernel of `P.hom`. -/
+@[expose]
+def relations (P : ConvexProgression K M G) : AddSubgroup M := P.hom.ker
+
+@[simp]
+lemma mem_relations {P : ConvexProgression K M G} {v : M} : v ∈ P.relations ↔ P.hom v = 0 := .rfl
+
+/-- A convex progression is `t`-proper if and only if no nonzero relation is a difference of two
+lattice points of `t • body`. -/
+lemma isProper_iff_relations (t : K) (P : ConvexProgression K M G) :
+    P.IsProper t ↔ ∀ v ∈ P.relations,
+      v ∈ {ℓ : M | (ℓ : V) ∈ t • P.body} - {ℓ : M | (ℓ : V) ∈ t • P.body} → v = 0 := by
+  constructor
+  · rintro h v hv ⟨ℓ₁, h₁, ℓ₂, h₂, rfl⟩
+    exact sub_eq_zero.2 <| h h₁ h₂ <| sub_eq_zero.1 <| by simpa using hv
+  · intro h ℓ₁ h₁ ℓ₂ h₂ he
+    exact sub_eq_zero.1 <| h _ (by simp [he]) <| Set.sub_mem_sub h₁ h₂
+
+end Relations
 
 section Topology
 
@@ -167,6 +229,11 @@ lemma isProper_one_iff_ncard (P : ConvexProgression K M G) :
     P.IsProper 1 ↔ (P : Set G).ncard = P.latticePoints.ncard := by
   rw [coe_eq_image, Set.ncard_image_iff P.finite_latticePoints, IsProper, one_smul]
   exact ⟨(add_right_injective P.origin).comp_injOn, Set.InjOn.of_comp⟩
+
+@[simp]
+lemma points_vadd [DecidableEq G] (c : G) (P : ConvexProgression K M G) :
+    (c +ᵥ P).points = c +ᵥ P.points :=
+  coe_injective <| by simp
 
 end Topology
 
