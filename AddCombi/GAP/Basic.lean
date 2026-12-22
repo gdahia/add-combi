@@ -252,18 +252,15 @@ private lemma ncard_latticePoints (P : GAP ι G) :
     Set.ncard_coe_finset]
   simp [size, Pi.card_Icc]
 
-/-- The finset of points of a GAP. -/
-noncomputable def points (P : GAP ι G) : Finset G :=
-  (P.toConvexProgression.finite_latticePoints.image
-    fun ℓ ↦ P.origin + P.toConvexProgression.hom ℓ).toFinset
+/-- The finset of points of a GAP: that of its convex progression. -/
+noncomputable def points (P : GAP ι G) : Finset G := P.toConvexProgression.points
 
 @[simp]
-lemma coe_points (P : GAP ι G) : (P.points : Set G) = P :=
-  Set.Finite.coe_toFinset _
+lemma coe_points (P : GAP ι G) : (P.points : Set G) = P := P.toConvexProgression.coe_points
 
 @[simp]
 lemma mem_points {P : GAP ι G} {x : G} : x ∈ P.points ↔ x ∈ P :=
-  Set.Finite.mem_toFinset _
+  P.toConvexProgression.mem_points
 
 lemma point_mem_points {P : GAP ι G} {w : ι → ℕ} (hw : w ≤ P.bound) : P.point w ∈ P.points :=
   mem_points.2 <| mem_iff_exists_point.2 ⟨w, hw, rfl⟩
@@ -273,7 +270,7 @@ lemma points_eq_image [DecidableEq ι] [DecidableEq G] (P : GAP ι G) :
   coe_injective <| by simp [coe_eq_image]
 
 lemma card_points (P : GAP ι G) : #P.points = (P : Set G).ncard :=
-  (Set.ncard_eq_toFinset_card _ _).symm
+  P.toConvexProgression.card_points
 
 /-- A GAP `P` has at most `P.size` elements. -/
 lemma card_points_le_size (P : GAP ι G) : #P.points ≤ P.size := by

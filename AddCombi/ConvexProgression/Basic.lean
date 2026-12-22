@@ -32,6 +32,7 @@ every `M` with `[M.IsLattice K]` is discrete, but this is not yet in Mathlib.
   and `K`-convex.
 * `ConvexProgression.latticePoints`: the lattice points of the body.
 * `ConvexProgression.toSet`: the set of points of a convex progression.
+* `ConvexProgression.points`: the finset of points of a convex progression with a discrete lattice.
 * `ConvexProgression.IsProper t`: `hom` is injective on the lattice points of `t • body`.
 
 ## Main statements
@@ -62,6 +63,7 @@ convex progression, lattice points, additive combinatorics
 
 public section
 
+open Finset
 open scoped Pointwise
 
 -- TODO: Generalize `ConvexBody` to ordered fields and use it for `body`.
@@ -137,6 +139,21 @@ lemma finite_latticePoints (P : ConvexProgression K M G) : P.latticePoints.Finit
   have : DiscreteTopology M.toAddSubgroup := inferInstanceAs (DiscreteTopology M)
   ((AddSubgroup.isClosed_of_discreteTopology (U := M.toAddSubgroup)).isClosedEmbedding_subtypeVal
     |>.isCompact_preimage P.isCompact_body).finite_of_discrete
+
+/-- The finset of points of a convex progression with a discrete lattice. -/
+noncomputable def points (P : ConvexProgression K M G) : Finset G :=
+  (P.finite_latticePoints.image fun ℓ ↦ P.origin + P.hom ℓ).toFinset
+
+@[simp]
+lemma coe_points (P : ConvexProgression K M G) : (P.points : Set G) = P :=
+  Set.Finite.coe_toFinset _
+
+@[simp]
+lemma mem_points {P : ConvexProgression K M G} {x : G} : x ∈ P.points ↔ x ∈ P :=
+  Set.Finite.mem_toFinset _
+
+lemma card_points (P : ConvexProgression K M G) : #P.points = (P : Set G).ncard :=
+  (Set.ncard_eq_toFinset_card _ _).symm
 
 /-- A convex progression has at most as many points as its body has lattice points. -/
 lemma ncard_coe_le (P : ConvexProgression K M G) :
