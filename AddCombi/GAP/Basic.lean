@@ -9,6 +9,7 @@ public import AddCombi.ConvexProgression.Basic
 public import Mathlib.Algebra.Group.Pointwise.Finset.Basic
 public import Mathlib.Algebra.Group.Pointwise.Finset.Scalar
 public import Mathlib.Algebra.Order.Pi
+public import Mathlib.Data.Pi.Interval
 public import Mathlib.LinearAlgebra.Basis.Submodule
 public import Mathlib.LinearAlgebra.StdBasis
 public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
@@ -17,7 +18,6 @@ public import Mathlib.Topology.Order.Compact
 import AddCombi.Mathlib.Algebra.Order.Module.Pointwise
 import AddCombi.Mathlib.Order.Basic
 import Mathlib.Algebra.Module.ZLattice.Basic
-import Mathlib.Data.Pi.Interval
 
 /-!
 # Generalized arithmetic progressions
@@ -47,8 +47,8 @@ distinct.
 
 ## Main statements
 
-* `GAP.mem_iff_exists_point` and `GAP.coe_eq_image`: the points of `P` are the
-  `P.point w` with `w ≤ P.bound`.
+* `GAP.mem_iff_exists_point`, `GAP.coe_eq_image` and `GAP.points_eq_image`: the points of `P` are
+  the `P.point w` with `w ≤ P.bound`.
 * `GAP.isProper_natCast_iff_card_eq_size`: for a natural number `t`, a GAP `P` is `t`-proper if and
   only if `t • P` has `(t • P).size` elements.
 * `GAP.isProper_nsmul_iff`: the multiple `s • P` is `t`-proper if and only if `P` is `s * t`-proper.
@@ -264,6 +264,13 @@ lemma coe_points (P : GAP ι G) : (P.points : Set G) = P :=
 @[simp]
 lemma mem_points {P : GAP ι G} {x : G} : x ∈ P.points ↔ x ∈ P :=
   Set.Finite.mem_toFinset _
+
+lemma point_mem_points {P : GAP ι G} {w : ι → ℕ} (hw : w ≤ P.bound) : P.point w ∈ P.points :=
+  mem_points.2 <| mem_iff_exists_point.2 ⟨w, hw, rfl⟩
+
+lemma points_eq_image [DecidableEq ι] [DecidableEq G] (P : GAP ι G) :
+    P.points = (Iic P.bound).image P.point :=
+  coe_injective <| by simp [coe_eq_image]
 
 lemma card_points (P : GAP ι G) : #P.points = (P : Set G).ncard :=
   (Set.ncard_eq_toFinset_card _ _).symm
